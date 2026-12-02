@@ -5,7 +5,7 @@ import { TeamGate } from "@/components/team/TeamGate";
 
 export default function TeamKpiPage() {
   return (
-    <TeamGate title="Team KPI">
+    <TeamGate title="Team KPI" capabilityKey="kpi">
       <TeamKpiView />
     </TeamGate>
   );

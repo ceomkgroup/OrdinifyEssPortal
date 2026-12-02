@@ -43,7 +43,7 @@ import {
 export function TeamKpiView() {
   const { capabilities } = useTeam();
   const kpiCap = capabilities?.kpi || {};
-  const canRate = Boolean(kpiCap.rate || kpiCap.apply || kpiCap.view);
+  const canRate = Boolean(kpiCap.rate);
 
   const { searchParams } = usePortalQuery();
   const periodFromUrl = readQueryString(searchParams, "periodId", "");

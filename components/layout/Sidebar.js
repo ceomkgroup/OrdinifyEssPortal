@@ -268,12 +268,12 @@ export function Sidebar({ open, onClose, collapsed, employee }) {
           icon: item.icon,
         })
       ),
-      tasks: TASK_NAV.map((item) => ({
+      tasks: TASK_NAV.filter((item) => canAccessRoute(item.href)).map((item) => ({
         href: item.href,
         label: item.title,
         icon: item.icon,
       })),
-      team: TEAM_NAV.map((item) => ({
+      team: TEAM_NAV.filter((item) => allowTeamItem(item)).map((item) => ({
         href: item.href,
         label: item.title,
         icon: item.icon,
@@ -293,8 +293,21 @@ export function Sidebar({ open, onClose, collapsed, employee }) {
       canShowLeaveTile,
       canShowPayslipTile,
       canShowRequestTile,
+      team?.capabilities,
+      team?.visibleApprovalTypes,
+      teamLoading,
     ]
   );
+
+  function allowTeamItem(item) {
+    if (!canAccessRoute(item.href)) return false;
+    if (item.key === "approvals") {
+      return (team?.visibleApprovalTypes || []).length > 0;
+    }
+    if (!item.capabilityKey) return true;
+    if (teamLoading || !team?.capabilities) return false;
+    return Boolean(team.capabilities[item.capabilityKey]?.view);
+  }
 
   function itemVisible(item) {
     if (loading && !canAccessRoute(item.href)) {
@@ -318,9 +331,15 @@ export function Sidebar({ open, onClose, collapsed, employee }) {
     if (item.childrenKey === "tasks") {
       return childrenByKey.tasks.length > 0;
     }
+    if (item.href === "/kpi") {
+      if (!canAccessRoute("/kpi")) return false;
+      if (teamLoading) return false;
+      if (team?.capabilities) return Boolean(team.capabilities.kpi?.view);
+      return true;
+    }
     if (item.childrenKey === "team") {
       if (teamLoading) return false;
-      return canShowTeam;
+      return canShowTeam && childrenByKey.team.length > 0;
     }
     if (item.childrenKey === "profile") return true;
     if (item.childrenKey === "settings") {
