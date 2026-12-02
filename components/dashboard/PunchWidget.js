@@ -207,25 +207,30 @@ export function PunchWidget({
     timer?.punchOutAt ||
     null;
 
-  // Prefer API flags when present so a new segment isn't stuck "out"
-  // just because both check-in and check-out timestamps still exist.
+  // A checkout at or after check-in closes the segment, even if isCheckedIn
+  // stays true. A later check-in (split shift) opens a new segment.
+  const checkInDate = toDate(punchInAt);
+  const checkOutDate = toDate(punchOutAt);
+  const checkedOutFlag = todayAttendance?.isCheckedOut === true;
+  const checkedInFlag = todayAttendance?.isCheckedIn === true;
+  const outClosesSegment = Boolean(
+    checkInDate &&
+      checkOutDate &&
+      checkOutDate.getTime() >= checkInDate.getTime()
+  );
   const hasApiPunchFlags =
     typeof todayAttendance?.isCheckedIn === "boolean" ||
     typeof todayAttendance?.isCheckedOut === "boolean";
-  let punchedIn;
-  let punchedOut;
-  if (hasApiPunchFlags) {
-    punchedIn = todayAttendance?.isCheckedIn === true;
-    punchedOut = !punchedIn && todayAttendance?.isCheckedOut === true;
-  } else {
-    punchedOut = Boolean(
-      (punchInAt && punchOutAt) ||
-      (timer?.punchInAt && timer?.punchOutAt && !todayAttendance)
-    );
-    punchedIn = Boolean(
-      !punchedOut &&
-      (Boolean(punchInAt) || (Boolean(timer?.punchInAt) && !todayAttendance))
-    );
+  let punchedOut = checkedOutFlag || outClosesSegment;
+  let punchedIn = Boolean(
+    !punchedOut &&
+      (checkedInFlag ||
+        Boolean(punchInAt) ||
+        (Boolean(timer?.punchInAt) && !todayAttendance))
+  );
+  if (!hasApiPunchFlags && !todayAttendance) {
+    punchedOut = Boolean(timer?.punchInAt && timer?.punchOutAt);
+    punchedIn = Boolean(!punchedOut && timer?.punchInAt);
   }
   const isOnBreak = Boolean(
     breakEnabled &&
@@ -270,7 +275,7 @@ export function PunchWidget({
     }
 
     const start = toDate(punchInAt);
-    const end = punchedOut ? toDate(punchOutAt) || now : now;
+    const end = punchedOut ? toDate(punchOutAt) || start || now : now;
 
     let totalMinutes = 0;
     if (start) {
